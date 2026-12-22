@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SurvivarSMP — Java & Bedrock Crossplay Anarchy</title>
+  <style>
+    :root {
+      --bg: #06090c;
+      --card: rgba(15, 23, 31, 0.82);
+      --border: rgba(16, 185, 129, 0.25);
+      --emerald: #10b981;
+      --emerald-bright: #34d399;
+      --emerald-glow: rgba(16, 185, 129, 0.42);
+      --discord: #5865F2;
+      --discord-glow: rgba(88, 101, 242, 0.45);
+      --gold: #f59e0b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* Animated Ambient Background */
+    .bg-mesh {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(16, 185, 129, 0.16), transparent 42%),
+        radial-gradient(circle at 85% 75%, rgba(88, 101, 242, 0.14), transparent 46%),
+        radial-gradient(circle at 50% 50%, #091016, #05070a);
+    }
+
+    canvas#particles {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    /* Glass Navbar */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.95rem 6%;
+      background: rgba(6, 9, 12, 0.84);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-weight: 900;
+      font-size: 1.35rem;
+      letter-spacing: 0.4px;
+      text-decoration: none;
+      color: #fff;
+    }
+
+    .brand-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--emerald-bright);
+      box-shadow: 0 0 18px var(--emerald-glow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #059669, #10b981);
+      color: #03150e;
+      font-weight: 900;
+      font-size: 1rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .brand-logo img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 1.6rem;
+      align-items: center;
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.94rem;
+      transition: color 0.2s, transform 0.2s;
+    }
+
+    .nav-links a:hover {
+      color: var(--emerald-bright);
+      transform: translateY(-1px);
+    }
+
+    .nav-discord {
+      background: var(--discord);
+      color: #fff !important;
+      padding: 0.55rem 1.15rem;
+      border-radius: 10px;
+      box-shadow: 0 0 20px var(--discord-glow);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-weight: 700 !important;
+    }
+
+    .nav-discord:hover {
+      background: #4752c4;
+      transform: translateY(-2px) !important;
+    }
+
+    /* Hero Section with Sunset Banner Support */
+    .hero {
+      position: relative;
+      text-align: center;
+      padding: 7.5rem 6% 6.5rem;
+      border-bottom: 1px solid var(--border);
+      background:
+        linear-gradient(180deg, rgba(6, 9, 12, 0.52) 0%, rgba(6, 9, 12, 0.88) 78%, var(--bg) 100%),
+        url('banner.png') center/cover no-repeat;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      background: rgba(10, 16, 22, 0.88);
+      border: 1px solid var(--border);
+      padding: 0.5rem 1.2rem;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      margin-bottom: 1.5rem;
+      backdrop-filter: blur(10px);
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 10px var(--gold);
+      animation: pulse 2s infinite;
+    }
+
+    .dot.online {
+      background: var(--emerald);
+      box-shadow: 0 0 14px var(--emerald);
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.38); opacity: 0.7; }
+    }
+
+    h1 {
+      font-size: clamp(2.5rem, 6vw, 4.75rem);
+      font-weight: 900;
+      line-height: 1.05;
+      letter-spacing: -1px;
+      margin-bottom: 1.15rem;
+      background: linear-gradient(90deg, #ffffff 0%, #a7f3d0 50%, #34d399 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 10px 40px rgba(16, 185, 129, 0.25);
+    }
+
+    .hero p {
+      max-width: 660px;
+      margin: 0 auto 2.5rem;
+      color: #cbd5e1;
+      font-size: 1.15rem;
+    }
+
+    .cta-group {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 1rem;
+    }
+
+    .btn-ip {
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 1.05rem 1.85rem;
+      border-radius: 14px;
+      border: 1px solid var(--emerald-bright);
+      background: linear-gradient(135deg, #059669, #10b981);
+      color: #03150e;
+      font-weight: 900;
+      font-size: 1rem;
+      box-shadow: 0 0 32px var(--emerald-glow);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .btn-ip:hover {
+      transform: translateY(-3px) scale(1.02);
+      box-shadow: 0 0 46px rgba(16, 185, 129, 0.68);
+    }
+
+    .btn-glide {
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 1.05rem 1.65rem;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 31, 0.88);
+      color: #fff;
+      font-weight: 700;
+      font-size: 1rem;
+      text-decoration: none;
+      backdrop-filter: blur(8px);
+      transition: border-color 0.2s, transform 0.2s;
+    }
+
+    .btn-glide:hover {
+      border-color: var(--emerald);
+      transform: translateY(-3px);
+    }
+
+    .btn-discord-hero {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 1.05rem 1.7rem;
+      border-radius: 14px;
+      background: var(--discord);
+      color: #fff;
+      font-weight: 800;
+      font-size: 1rem;
+      text-decoration: none;
+      box-shadow: 0 0 30px var(--discord-glow);
+      transition: transform 0.2s, background 0.2s;
+    }
+
+    .btn-discord-hero:hover {
+      background: #4752c4;
+      transform: translateY(-3px);
+    }
+
+    /* Sections & Scroll Reveal */
+    section {
+      padding: 5.5rem 6%;
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(28px);
+      transition: opacity 0.65s ease, transform 0.65s ease;
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .section-title {
+      font-size: 2.25rem;
+      font-weight: 900;
+      margin-bottom: 0.45rem;
+    }
+
+    .section-sub {
+      color: var(--muted);
+      margin-bottom: 2.75rem;
+      font-size: 1.05rem;
+    }
+
+    /* Feature Cards */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(255px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 1.85rem;
+      backdrop-filter: blur(12px);
+      transition: border-color 0.25s, transform 0.25s, box-shadow 0.25s;
+    }
+
+    .card:hover {
+      border-color: var(--emerald);
+      transform: translateY(-5px);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.48);
+    }
+
+    .card-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      color: var(--emerald-bright);
+      background: rgba(16, 185, 129, 0.15);
+      padding: 0.28rem 0.7rem;
+      border-radius: 7px;
+      margin-bottom: 0.9rem;
+    }
+
+    .card h3 {
+      font-size: 1.28rem;
+      margin-bottom: 0.55rem;
+    }
+
+    .card p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    /* Interactive How to Join Tabs */
+    .join-wrapper {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 2.25rem;
+      backdrop-filter: blur(14px);
+    }
+
+    .tab-buttons {
+      display: flex;
+      gap: 0.75rem;
+      margin-bottom: 1.75rem;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      cursor: pointer;
+      padding: 0.75rem 1.4rem;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(6, 9, 12, 0.75);
+      color: var(--muted);
+      font-weight: 800;
+      font-size: 0.95rem;
+      transition: all 0.2s;
+    }
+
+    .tab-btn.active {
+      background: var(--emerald);
+      color: #03150e;
+      border-color: var(--emerald-bright);
+      box-shadow: 0 0 22px var(--emerald-glow);
+    }
+
+    .tab-panel {
+      display: none;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .step-list {
+      display: grid;
+      gap: 0.85rem;
+      margin: 1.25rem 0;
+      color: #cbd5e1;
+    }
+
+    .code-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-top: 1.25rem;
+    }
+
+    .code-box {
+      flex: 1;
+      min-width: 240px;
+      padding: 0.95rem 1.15rem;
+      background: #05080b;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 1.02rem;
+      color: var(--emerald-bright);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .copy-mini {
+      background: var(--emerald);
+      color: #03150e;
+      border: none;
+      padding: 0.45rem 0.85rem;
+      border-radius: 8px;
+      font-weight: 800;
+      cursor: pointer;
+      font-size: 0.82rem;
+      transition: transform 0.15s;
+    }
+
+    .copy-mini:hover {
+      transform: scale(1.06);
+    }
+
+    /* Rules */
+    .rules-list {
+      display: grid;
+      gap: 1rem;
+    }
+
+    .rule-item {
+      display: flex;
+      gap: 1.2rem;
+      align-items: flex-start;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 1.45rem 1.65rem;
+      border-radius: 16px;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+
+    .rule-item:hover {
+      border-color: var(--emerald);
+      transform: translateX(4px);
+    }
+
+    .rule-num {
+      font-weight: 900;
+      color: var(--emerald);
+      font-size: 1.35rem;
+    }
+
+    /* Discord Community Banner */
+    .discord-banner {
+      background: linear-gradient(135deg, rgba(88, 101, 242, 0.28), rgba(15, 23, 31, 0.92));
+      border: 1px solid rgba(88, 101, 242, 0.5);
+      border-radius: 22px;
+      padding: 2.75rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 26px;
+      right: 26px;
+      background: var(--emerald);
+      color: #03150e;
+      font-weight: 900;
+      padding: 0.9rem 1.4rem;
+      border-radius: 12px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+      opacity: 0;
+      transform: translateY(15px);
+      transition: all 0.25s ease;
+      pointer-events: none;
+      z-index: 200;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    footer {
+      text-align: center;
+      padding: 2.75rem 6%;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    @media (max-width: 680px) {
+      .nav-links a:not(.nav-discord) { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="bg-mesh"></div>
+  <canvas id="particles"></canvas>
+
+  <nav>
+    <a href="#top" class="brand" onclick="smoothGlide(event, 'top')">
+      <span class="brand-logo">SS<img src="server-icon.png" alt="" onerror="this.style.display='none'"></span>
+      <span>SurvivarSMP</span>
+    </a>
+    <div class="nav-links">
+      <a href="#features" onclick="smoothGlide(event, 'features')">Features</a>
+      <a href="#join" onclick="smoothGlide(event, 'join')">How to Join</a>
+      <a href="#rules" onclick="smoothGlide(event, 'rules')">Rules</a>
+      <a href="https://discord.gg/q6HVPqaYpr" target="_blank" rel="noopener" class="nav-discord">Join Discord</a>
+    </div>
+  </nav>
+
+  <header id="top" class="hero">
+    <div class="status-pill">
+      <span class="dot" id="status-dot"></span>
+      <span id="status-text">Checking server status...</span>
+    </div>
+    <h1>THE TRUE ERA OF ANARCHY</h1>
+    <p>Hard-difficulty Java &amp; Bedrock crossplay survival with zero pay-to-win ranks, live Discord chat sync, and an open world waiting for your hidden stash.</p>
+    <div class="cta-group">
+      <button class="btn-ip" onclick="copyText('survivarsmp.duckdns.org')">
+        Copy IP: survivarsmp.duckdns.org
+      </button>
+      <a class="btn-glide" href="#join" onclick="smoothGlide(event, 'join')">How to Join &darr;</a>
+      <a class="btn-discord-hero" href="https://discord.gg/q6HVPqaYpr" target="_blank" rel="noopener">Discord Server</a>
+    </div>
+  </header>
+
+  <section id="features" class="reveal">
+    <h2 class="section-title">Why Play SurvivarSMP?</h2>
+    <p class="section-sub">Built for pure survival, intense PvP, and community chaos.</p>
+    <div class="grid">
+      <div class="card">
+        <span class="card-tag">Crossplay</span>
+        <h3>Java + Bedrock</h3>
+        <p>Play together seamlessly from PC (Java 26.3) or mobile/console (Bedrock) in the exact same world.</p>
+      </div>
+      <div class="card">
+        <span class="card-tag">Fair Play</span>
+        <h3>Zero Pay-To-Win</h3>
+        <p>No bought kits, no OP donor gear, and strict anti-dupe protection so every diamond is earned.</p>
+      </div>
+      <div class="card">
+        <span class="card-tag">Connected</span>
+        <h3>Live Discord Bridge</h3>
+        <p>Chat with players in-game straight from #2-ways-to-chat on Discord and follow live deaths &amp; advancements.</p>
+      </div>
+      <div class="card">
+        <span class="card-tag">Hardcore</span>
+        <h3>Hard Difficulty</h3>
+        <p>Full Hard-mode survival mechanics, raiding, hidden stashes, and player-driven alliances.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="join" class="reveal">
+    <h2 class="section-title">How to Join</h2>
+    <p class="section-sub">Select your platform below and connect in seconds.</p>
+    <div class="join-wrapper">
+      <div class="tab-buttons">
+        <button class="tab-btn active" onclick="switchTab('java', this)">PC &mdash; Java Edition (26.3)</button>
+        <button class="tab-btn" onclick="switchTab('bedrock', this)">Mobile / Console &mdash; Bedrock</button>
+      </div>
+
+      <div id="tab-java" class="tab-panel active">
+        <div class="step-list">
+          <div><strong>1.</strong> Launch <strong>Minecraft Java Edition 26.3</strong>.</div>
+          <div><strong>2.</strong> Click <strong>Multiplayer</strong> &rarr; <strong>Add Server</strong>.</div>
+          <div><strong>3.</strong> Paste the server address below and click <strong>Done</strong>:</div>
+        </div>
+        <div class="code-row">
+          <div class="code-box">
+            <span>survivarsmp.duckdns.org</span>
+            <button class="copy-mini" onclick="copyText('survivarsmp.duckdns.org')">Copy IP</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-bedrock" class="tab-panel">
+        <div class="step-list">
+          <div><strong>1.</strong> Open <strong>Minecraft Bedrock</strong> on your phone, tablet, or console.</div>
+          <div><strong>2.</strong> Go to <strong>Play</strong> &rarr; <strong>Servers</strong> &rarr; scroll down and tap <strong>Add Server</strong>.</div>
+          <div><strong>3.</strong> Enter both the <strong>Server Address</strong> and <strong>Port</strong> below:</div>
+        </div>
+        <div class="code-row">
+          <div class="code-box">
+            <span>Address: survivarsmp.duckdns.org</span>
+            <button class="copy-mini" onclick="copyText('survivarsmp.duckdns.org')">Copy Address</button>
+          </div>
+          <div class="code-box">
+            <span>Port: 19132</span>
+            <button class="copy-mini" onclick="copyText('19132')">Copy Port</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="rules" class="reveal">
+    <h2 class="section-title">Server Rules</h2>
+    <p class="section-sub">Anarchy freedom with just 3 rules to keep the game fair and online.</p>
+    <div class="rules-list">
+      <div class="rule-item">
+        <span class="rule-num">01</span>
+        <div>
+          <strong>No Hacked Clients or X-Ray</strong>
+          <p style="color: var(--muted);">PvP, raiding, and griefing bases are part of anarchy&mdash;but kill-aura, fly hacks, speed, and X-ray are bannable.</p>
+        </div>
+      </div>
+      <div class="rule-item">
+        <span class="rule-num">02</span>
+        <div>
+          <strong>No Item Duplication Exploits</strong>
+          <p style="color: var(--muted);">Keep the grind real. Abusing duplication glitches or stash exploits will result in a wipe and ban.</p>
+        </div>
+      </div>
+      <div class="rule-item">
+        <span class="rule-num">03</span>
+        <div>
+          <strong>No Lag Machines or Server Attacks</strong>
+          <p style="color: var(--muted);">Building intentional redstone or entity lag machines to crash the server is strictly prohibited.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="reveal">
+    <div class="discord-banner">
+      <div>
+        <span class="card-tag" style="background: rgba(88,101,242,0.22); color: #a5b4fc;">Community &amp; Live Chat</span>
+        <h2 class="section-title" style="margin-bottom: 0.35rem;">Join the SurvivarSMP Discord</h2>
+        <p style="color: #cbd5e1; max-width: 560px;">Chat live with online players, open support tickets, and get server announcements the second updates drop.</p>
+      </div>
+      <a href="https://discord.gg/q6HVPqaYpr" target="_blank" rel="noopener" class="btn-discord-hero">
+        Join Discord Now &rarr;
+      </a>
+    </div>
+  </section>
+
+  <footer>
+    <p>SurvivarSMP &bull; Java &amp; Bedrock Crossplay Anarchy &bull; Not affiliated with Mojang AB or Microsoft.</p>
+  </footer>
+
+  <div id="toast">Copied to clipboard!</div>
+
+  <script>
+    // Ultra-smooth custom glide scroll
+    function smoothGlide(e, targetId) {
+      e.preventDefault();
+      const target = document.getElementById(targetId);
+      if (!target) return;
+      const navOffset = 75;
+      const targetPos = target.getBoundingClientRect().top + window.pageYOffset - navOffset;
+      const startPos = window.pageYOffset;
+      const distance = targetPos - startPos;
+      const duration = 850;
+      let startTime = null;
+
+      function easeInOutCubic(t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      }
+
+      function animation(currentTime) {
+        if (startTime === null) startTime = currentTime;
+        const elapsed = currentTime - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        window.scrollTo(0, startPos + distance * easeInOutCubic(progress));
+        if (elapsed < duration) requestAnimationFrame(animation);
+      }
+
+      requestAnimationFrame(animation);
+    }
+
+    // Platform Tab Switcher
+    function switchTab(platform, btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + platform).classList.add('active');
+    }
+
+    // Copy to Clipboard + Toast
+    function copyText(text) {
+      navigator.clipboard.writeText(text);
+      const toast = document.getElementById('toast');
+      toast.textContent = 'Copied: ' + text;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    // Scroll Reveal Observer
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) entry.target.classList.add('visible');
+      });
+    }, { threshold: 0.12 });
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+    // Floating Emerald Particles
+    const canvas = document.getElementById('particles');
+    const ctx = canvas.getContext('2d');
+    let dots = [];
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    for (let i = 0; i < 48; i++) {
+      dots.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 2.2 + 0.6,
+        dx: (Math.random() - 0.5) * 0.35,
+        dy: -Math.random() * 0.45 - 0.15
+      });
+    }
+
+    function animateParticles() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.45)';
+      dots.forEach(d => {
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+        ctx.fill();
+        d.x += d.dx;
+        d.y += d.dy;
+        if (d.y < 0) d.y = canvas.height;
+        if (d.x < 0) d.x = canvas.width;
+        if (d.x > canvas.width) d.x = 0;
+      });
+      requestAnimationFrame(animateParticles);
+    }
+    animateParticles();
+
+    // Live Server Status via mcsrvstat API
+    fetch('https://api.mcsrvstat.us/3/survivarsmp.duckdns.org')
+      .then(res => res.json())
+      .then(data => {
+        const dot = document.getElementById('status-dot');
+        const txt = document.getElementById('status-text');
+        if (data && data.online) {
+          dot.classList.add('online');
+          txt.textContent = `ONLINE • ${data.players.online} / ${data.players.max} Players`;
+        } else {
+          txt.textContent = 'OFFLINE • Maintenance / Starting Soon';
+        }
+      })
+      .catch(() => {
+        document.getElementById('status-text').textContent = 'IP: survivarsmp.duckdns.org';
+      });
+  </script>
+</body>
+</html>
